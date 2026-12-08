@@ -1,0 +1,53 @@
+name: Attach verified v0.0.13 release parts
+
+on:
+  push:
+    branches: [release-v013-assets]
+    paths: [.github/workflows/fill-v013-release.yml]
+
+permissions:
+  contents: write
+
+jobs:
+  attach:
+    if: github.repository == 'lx3559359/local-image-workbench-releases'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      ARCHIVE: LocalImageWorkbench-Desktop-x64-Setup.exe
+    steps:
+      - name: Download and verify the public installer
+        shell: bash
+        run: |
+          set -euo pipefail
+          address="https://modelscope.cn/datasets/lx3559359/local-image-workbench-releases/resolve/master/v0.0.13/$ARCHIVE"
+          ready=false
+          for attempt in $(seq 1 85); do
+            if curl --silent --fail --location --range 0-1 --max-filesize 2 --max-time 12 --output header.bin "$address" && [[ $(cat header.bin) == MZ ]]; then
+              ready=true
+              break
+            fi
+            sleep 20
+          done
+          [[ "$ready" == true ]]
+          curl --fail --location --retry 4 --retry-delay 5 --output "$ARCHIVE" "$address"
+          printf '%s  %s\n' 28ac1e7869e5e7c773c3d144de4d510857b45f5d74239a14752751f8af603580 "$ARCHIVE" | sha256sum -c -
+          split --bytes=2140000000 --numeric-suffixes=1 --suffix-length=2 "$ARCHIVE" "$ARCHIVE.part"
+          printf '%s  %s\n' 51f477bd725af390db2a8b0955548d8262f745c69510e919ea29391dc5dc5609 "$ARCHIVE.part01" 5ec579ebfe844c8a38767cf7ae40825a77e500c225d1854c30769c0793329cb5 "$ARCHIVE.part02" | sha256sum -c -
+      - name: Upload only the two verified pieces to the existing draft
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          release_id=$(gh api "repos/$GITHUB_REPOSITORY/releases" --jq '.[] | select(.draft and .tag_name == "v0.0.13") | .id')
+          [[ "$release_id" =~ ^[0-9]+$ ]]
+          for part in "$ARCHIVE.part01" "$ARCHIVE.part02"; do
+            hash=$(sha256sum "$part" | cut -d ' ' -f 1)
+            prior=$(gh api "repos/$GITHUB_REPOSITORY/releases/$release_id/assets" --jq ".[] | select(.name == \"$part\" and .state == \"uploaded\") | .digest")
+            if [[ "$prior" == "sha256:$hash" ]]; then
+              continue
+            fi
+            [[ -z "$prior" ]]
+            gh api --method POST "https://uploads.github.com/repos/$GITHUB_REPOSITORY/releases/$release_id/assets?name=$part" --header 'Content-Type: application/octet-stream' --input "$part" --jq '.name'
+          done
