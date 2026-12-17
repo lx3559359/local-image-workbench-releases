@@ -62,6 +62,7 @@ jobs:
           exit /b 1
           CMD
           sed 's/$/\r/' join.txt > Join-Installer.cmd
+          printf '\r\n' >> Join-Installer.cmd
           echo '365f26ccc1f3ba32581bee5c5b922146497e60fa5c456f59f6c410361b1eba4b  Join-Installer.cmd' | sha256sum -c -
       - name: Add only missing assets to the existing v0.0.50 release
         env:
