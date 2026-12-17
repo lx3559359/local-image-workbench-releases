@@ -1,0 +1,3 @@
+cd6db1bbea07a1329cc1c4eec2091ce4577d8d5dd66f64d4b4ae68cc3fcbc3ef  LocalImageWorkbench-Desktop-x64-Setup.exe
+72793ae8f06b9581d7f0ce920572c375088527ec591073883afd023e7e3b338b  LocalImageWorkbench-Desktop-x64-Setup.exe.part01
+9380a532386e9cc00a0d59087c5850dc2fe989dacfac22c30c142e0849f3d99e  LocalImageWorkbench-Desktop-x64-Setup.exe.part02
