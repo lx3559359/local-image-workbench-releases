@@ -19,8 +19,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          url="https://modelscope.cn/datasets/lx3559359/local-image-workbench-releases/resolve/master/v0.0.50/$ARCHIVE"
-          curl -fLsS --retry 5 --retry-all-errors --connect-timeout 30 -C - -o "$ARCHIVE" "$url"
+          export url="https://modelscope.cn/datasets/lx3559359/local-image-workbench-releases/resolve/master/v0.0.50/offline/$ARCHIVE"
+          mkdir chunks
+          seq -f '%03g' 1 16 | xargs -P 4 -n 1 bash -euc 'curl -fLsS --retry 5 --retry-all-errors --connect-timeout 30 --max-time 600 -C - -o "chunks/$1" "$url.$1"' _
+          cat chunks/0?? > "$ARCHIVE"
           printf '%s  %s\n' cd6db1bbea07a1329cc1c4eec2091ce4577d8d5dd66f64d4b4ae68cc3fcbc3ef "$ARCHIVE" > SHA256SUMS.txt
           sha256sum -c SHA256SUMS.txt
           split --bytes=2140000000 --numeric-suffixes=1 --suffix-length=2 "$ARCHIVE" "$ARCHIVE.part"
