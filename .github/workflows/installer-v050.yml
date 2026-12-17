@@ -19,6 +19,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          curl --fail --silent --show-error --location --retry 4 --max-time 90 --output Heiyao-0.0.50-GetSetup.exe 'https://modelscope.cn/datasets/lx3559359/local-image-workbench-releases/resolve/master/v0.0.50/Heiyao-0.0.50-GetSetup.exe'
+          echo '56c076fd0581fbc7209b36af98cf5adb34b3e5d1fe4fcb92be4a20541ddc835d  Heiyao-0.0.50-GetSetup.exe' | sha256sum -c -
           export url="https://modelscope.cn/datasets/lx3559359/local-image-workbench-releases/resolve/master/v0.0.50/offline/$ARCHIVE"
           mkdir chunks
           seq -f '%03g' 1 16 | xargs -P 4 -n 1 bash -euc 'curl -fLsS --retry 5 --retry-all-errors --connect-timeout 30 --max-time 600 -C - -o "chunks/$1" "$url.$1"' _
@@ -74,7 +76,7 @@ jobs:
           set -euo pipefail
           api="repos/$GITHUB_REPOSITORY/releases/486484154"
           gh api "$api" | jq -e '.tag_name=="v0.0.50" and (.draft==false) and (.prerelease==false)'
-          for part in "$ARCHIVE.part01" "$ARCHIVE.part02" Join-Installer.cmd SHA256SUMS.txt; do
+          for part in "$ARCHIVE.part01" "$ARCHIVE.part02" Join-Installer.cmd SHA256SUMS.txt Heiyao-0.0.50-GetSetup.exe; do
             hash="sha256:$(sha256sum "$part" | cut -d ' ' -f 1)"
             prior=$(gh api "$api/assets" | jq -r --arg n "$part" '.[] | select(.name==$n) | .digest')
             if [[ -z "$prior" ]]; then
@@ -83,3 +85,22 @@ jobs:
             gh api "$api/assets" | jq -e --arg n "$part" --arg d "$hash" 'any(.[]; .name==$n and .state=="uploaded" and .digest==$d)'
             echo "Verified $part $hash"
           done
+      - name: Publish first-install instructions after all checks
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          api="repos/$GITHUB_REPOSITORY/releases/486484154"
+          gh api "$api" > before.json
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          release=json.loads(Path('before.json').read_text())
+          expected="## 已安装工作台的用户\r\n\r\n打开「更新与下载 → 工作台更新」，依次点击「检查更新」「下载更新」「启用已下载更新」。关闭工作台后重新打开，登录黑曜账号即可使用新版。\r\n\r\n本次只更新程序，下载量约 968 KiB。无需解压附件或重装引擎，原来的模型、预设和自定义出图目录继续使用。\r\n\r\n## 本次变化\r\n\r\n- 一键补齐工作流缺少的模型和配套文件，优先复用本机文件。\r\n- 优先从发布方下载，遇到网络故障时自动尝试已核验的备用镜像，并支持断点续传。\r\n- 支持识别魔搭和 GitHub 的文件页面，修复 Krea 身份编辑 LoRA 校验。\r\n\r\n## 首次安装\r\n\r\nWindows x64 用户可先下载[基础安装包 v0.0.13](https://modelscope.cn/datasets/lx3559359/local-image-workbench-releases/resolve/master/v0.0.13/LocalImageWorkbench-Desktop-x64-Setup.exe)，安装后按上面的步骤更新。附件中的 ZIP 仅用于程序更新。\r\n\r\n更新包 SHA-256 `410af3285c2375816048a8df445aa973591cdc80827e3cbb99fa2dea63ecf2b1`"
+          new="## 第一次安装 · Windows 10 / 11 x64\n\n**[下载黑曜安装包获取工具](https://modelscope.cn/datasets/lx3559359/local-image-workbench-releases/resolve/master/v0.0.50/Heiyao-0.0.50-GetSetup.exe)**。打开后选择空间充足的盘，点击「获取完整安装包」。中断后再选相同的文件夹即可继续。核验通过后点击「打开所在文件夹」，双击 `LocalImageWorkbench-Desktop-x64-Setup.exe` 安装。建议预留至少 18 GB 可用空间。\n\n**如果要带到另一台电脑离线安装**，可直接复制上面得到的完整 EXE。也可以从 GitHub 下载 [分卷 1](https://github.com/lx3559359/local-image-workbench-releases/releases/download/v0.0.50/LocalImageWorkbench-Desktop-x64-Setup.exe.part01)、[分卷 2](https://github.com/lx3559359/local-image-workbench-releases/releases/download/v0.0.50/LocalImageWorkbench-Desktop-x64-Setup.exe.part02) 和 [合并工具](https://github.com/lx3559359/local-image-workbench-releases/releases/download/v0.0.50/Join-Installer.cmd)，放在同一文件夹，保持文件名不变，双击 `Join-Installer.cmd`。合并工具会检查两个分卷和最终的安装文件。\n\n安装包含本地推理引擎和 SD 1.5 基础模型，无需另装 Python 或 ComfyUI。**第一次打开需要联网登录黑曜网站账号**。点击「设备检测」，选择「文生图」中的轻量方案，点「填入示例」再点「开始生成」。其他模型可按需在工作台内下载。\n\n完整 EXE 共 4,273,830,934 字节。SHA-256 为 `cd6db1bbea07a1329cc1c4eec2091ce4577d8d5dd66f64d4b4ae68cc3fcbc3ef`。\n\n## 已安装工作台的用户\n\n打开「更新与下载 → 工作台更新」，依次点击「检查更新」「下载更新」「启用已下载更新」。关闭工作台后重新打开，登录黑曜账号即可使用新版。\n\n本次只更新程序，下载量约 968 KiB。无需解压附件或重装引擎，原来的模型、预设和自定义出图目录继续使用。\n\n## 本次变化\n\n- 一键补齐工作流缺少的模型和配套文件，优先复用本机文件。\n- 优先从发布方下载，遇到网络故障时自动尝试已核验的备用镜像，并支持断点续传。\n- 支持识别魔搭和 GitHub 的文件页面，修复 Krea 身份编辑 LoRA 校验。\n\n更新包 SHA-256 `410af3285c2375816048a8df445aa973591cdc80827e3cbb99fa2dea63ecf2b1`"
+          assert release['tag_name']=='v0.0.50' and release['body'].replace('\r\n','\n') in (expected.replace('\r\n','\n'),new)
+          assert {a['name'] for a in release['assets']} >= {'LocalImageWorkbench-Desktop-x64-Setup.exe.part01','LocalImageWorkbench-Desktop-x64-Setup.exe.part02','SHA256SUMS.txt','Join-Installer.cmd','LocalImageWorkbench-0.0.50-Update.zip','release.json'}
+          Path('body.json').write_text(json.dumps({'body':new}))
+          PY
+          gh api "$api" --method PATCH --input body.json --jq '.html_url'
