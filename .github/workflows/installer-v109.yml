@@ -1,0 +1,122 @@
+name: Publish verified Windows workbench v0.0.109
+on:
+  push:
+    branches: [release-v109-installer]
+    paths: [.github/workflows/installer-v109.yml]
+permissions:
+  contents: write
+concurrency:
+  group: windows-workbench-v109
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.repository == 'lx3559359/local-image-workbench-releases'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      TAG: v0.0.109
+      SETUP: LocalImageWorkbench-Desktop-x64-Setup.exe
+      BASE: https://modelscope.cn/datasets/lx3559359/local-image-workbench-releases/resolve/master/v0.0.109
+    steps:
+      - name: Read release digests at this commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/contents/installer-v109/publish.json?ref=$GITHUB_SHA" --jq .content | base64 -d > publish.json
+          mkdir assets pieces
+          jq -er '.notes' publish.json > notes.md
+          jq -er '.sha256 | to_entries[] | .value+"  "+.key' publish.json > check.txt
+          test "$(jq -r .installer publish.json)" = "57843ceeb5e4a59de1d7a30d8c4a34c51562b21bf9b0ce918149e96ff6e5a1d7"
+          test "$(wc -l < check.txt)" = 8
+          test "$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)" = v0.0.108
+      - name: Verify both application and full installer
+        run: |
+          set -euo pipefail
+          for name in LocalImageWorkbench-0.0.109-Update.zip Heiyao-0.0.109-GetSetup.exe SHA256SUMS.txt Join-Installer.cmd Windows-Setup.txt; do
+            curl --fail --silent --show-error -L --retry 4 --max-time 150 -o "assets/$name" "$BASE/$name"
+          done
+          curl -fsSL --retry 4 --max-time 90 -o assets/release.json "$BASE/github-release.json"
+          # The dataset host normalizes text files to LF. Windows cmd expects CRLF.
+          sed -i 's/\r$//;s/$/\r/' assets/Join-Installer.cmd
+          seq -f '%03g' 1 16 | xargs -P 4 -n 1 bash -euc 'curl -fsSL --retry 5 --retry-all-errors --connect-timeout 30 --max-time 600 -C - -o "pieces/$1" "$BASE/offline/$SETUP.$1"' _
+          cat pieces/0?? > "$SETUP"
+          rm -- pieces/0??
+          test "$(sha256sum "$SETUP" | cut -d' ' -f1)" = "$(jq -r .installer publish.json)"
+          split -b 2140000000 --numeric-suffixes=1 --suffix-length=2 "$SETUP" "assets/$SETUP.part"
+          (cd assets && sha256sum -c ../check.txt)
+          test "$(jq -r .version assets/release.json)" = "0.0.109"
+          test "$(jq -r .sha256 assets/release.json)" = "e60aeabf3ce489731b01cfc049b89e5dc08d992bae543be92d0402d2dce3e3ed"
+      - name: Prepare draft and publish only after all eight digests match
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          rel="repos/$GITHUB_REPOSITORY/releases"
+          title="黑曜生图工作台 v0.0.109 · 工作台自动升级"
+          test "$(gh api "$rel/latest" --jq .tag_name)" = v0.0.108
+          gh api "$rel?per_page=95" > candidates.json
+          jq --arg tag "$TAG" --arg title "$title" '[.[] | select(.tag_name==$tag or .name==$title)]' candidates.json > target.json
+          if test "$(jq length target.json)" = 0; then
+            jq -n --arg tag "$TAG" --arg title "$title" --arg sha "$GITHUB_SHA" --rawfile notes notes.md '{tag_name:$tag,name:$title,target_commitish:$sha,body:$notes,draft:true,prerelease:false}' > request.json
+            gh api "$rel" --method POST --input request.json > staged.json
+          else
+            test "$(jq length target.json)" = 1
+            jq '.[0]' target.json > staged.json
+          fi
+          python3 - <<'PY'
+          import os, json, pathlib
+          r=json.load(open('staged.json'))
+          assert r['draft'] and not r['prerelease']
+          assert r['tag_name']==os.environ['TAG'] or r['tag_name'].startswith('untagged-')
+          assert r['name']=="黑曜生图工作台 v0.0.109 · 工作台自动升级"
+          assert r['body'].replace('\r\n','\n').strip()==open('notes.md').read().strip()
+          assert r['target_commitish']==os.environ['GITHUB_SHA']
+          pathlib.Path('draft.id').write_text(str(r['id']))
+          PY
+          api="repos/$GITHUB_REPOSITORY/releases/$(cat draft.id)"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)" = v0.0.108
+          gh api "$api" | jq -e '.draft == true'
+          for file in assets/*; do
+            name="$(basename "$file")"
+            for attempt in 1 2 3; do
+              existing="$(gh api "$api/assets" | jq -r --arg n "$name" '.[]|select(.name==$n)|.digest')"
+              if test -n "$existing"; then
+                test "$existing" = "sha256:$(jq -r --arg n "$name" '.sha256[$n]' publish.json)"
+                break
+              fi
+              echo "Uploading $name"
+              gh api --method POST "https://uploads.github.com/$api/assets?name=$name" -H 'Content-Type: application/octet-stream' --input "$file" --jq '[.name,.size,.digest]' && break
+              sleep 8
+            done
+          done
+          gh api "$api" > draft.json
+          python3 - <<'PY'
+          import json
+          r=json.load(open('draft.json'))
+          assert r['draft'] and not r['prerelease'] and str(r['id'])==open('draft.id').read()
+          assert len(r['assets'])==8
+          assert {a['name']:a['digest'] for a in r['assets'] if a['state']=='uploaded'}=={n:'sha256:'+h for n,h in json.load(open('publish.json'))['sha256'].items()}
+          PY
+          test "$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)" = v0.0.108
+      - name: Wait for the clean Windows installation and restart checks
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          for attempt in {1..100}; do
+            ready="$(gh api "repos/$GITHUB_REPOSITORY/contents/installer-v109/verified.txt?ref=release-v109-installer" --jq .content 2>/dev/null | base64 -d || true)"
+            if test "$ready" = "$(jq -r .installer publish.json)"; then break; fi
+            sleep 22
+          done
+          test "$ready" = "$(jq -r .installer publish.json)"
+          api="repos/$GITHUB_REPOSITORY/releases/$(cat draft.id)"
+          gh api "$api" > draft.json
+          python3 - <<'PY'
+          import json,os
+          d=json.load(open('draft.json'))
+          assert d['draft'] and not d['prerelease'] and d['target_commitish']==os.environ['GITHUB_SHA']
+          assert len(d['assets'])==8 and {a['name']:a['digest'] for a in d['assets'] if a['state']=='uploaded'}=={k:'sha256:'+v for k,v in json.load(open('publish.json'))['sha256'].items()}
+          PY
+          test "$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)" = v0.0.108
+          gh api "$api" --method PATCH -f tag_name="$TAG" -F draft=false -F prerelease=false -f make_latest=true --jq '[.html_url,.tag_name,.draft]'
