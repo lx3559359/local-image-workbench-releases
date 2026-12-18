@@ -1,0 +1,14 @@
+{
+  "sha256": {
+    "Heiyao-0.0.107-GetSetup.exe": "0cc03128f87e239bda2841ba4322961eab50193a53cf4d7fca9a2f134cbf2a65",
+    "SHA256SUMS.txt": "3cfcb8470a79a684dc94ccc2a1c4d12ff512fde1e3b84825723ed2d1ae94fd55",
+    "Windows-Setup.txt": "3da736574da9528772d6af0badb17c13e40abb20a494aed87df65630da43e8ec",
+    "Join-Installer.cmd": "7ace7b3a9ddb4e4acdbabd376f408ca3e50d0de1f5011dec48ec307c82a89eef",
+    "LocalImageWorkbench-0.0.107-Update.zip": "6819acb5a77f412f07f16d1480983d967d3c4cd18b47cfc74e54288c578046cb",
+    "release.json": "b65309feb8fdcbc2d26de2ba8a80d6f08daadf3fd8a713eb4b243b8e39456afe",
+    "LocalImageWorkbench-Desktop-x64-Setup.exe.part01": "cafb2d60d66f6b1d2dcbf1d7939c74dbf9102f74d1816873e05e496066ada889",
+    "LocalImageWorkbench-Desktop-x64-Setup.exe.part02": "e9a079eafdf75d769237b2841e6fd64476d6d00b9bf9afe9a1c5e78a26aaaf98"
+  },
+  "installer": "3e3d5e350ae220ce148292e8fe2b1aea950968f3b6d86b70a26b7a078dffb98d",
+  "notes": "### 已有工作台\n\n打开「下载与更新 → 工作台更新」，选择「检查更新 → 下载更新 → 启用已下载更新」。关闭后重新打开即可。程序更新包约 1.18 MB，原有模型、LoRA、预设和出图位置沿用。\n\n### 首次安装 Windows 10 / 11 x64\n\n1. 下载 [Heiyao-0.0.107-GetSetup.exe](https://github.com/lx3559359/local-image-workbench-releases/releases/download/v0.0.107/Heiyao-0.0.107-GetSetup.exe)，选一个空文件夹并点击「获取完整安装包」。可暂停和继续，下载器会自动核对分卷和完整文件。\n2. 打开生成的 LocalImageWorkbench-Desktop-x64-Setup.exe 进行安装。安装包约 4.27 GB，含内置引擎和 SD 1.5，同一磁盘建议预留 18 GB。首次使用需联网登录黑曜账号。\n3. 手动下载时，请把本页的 .part01、.part02 和 Join-Installer.cmd 放在同一文件夹，双击合并脚本。也可通过[魔搭](https://modelscope.cn/datasets/lx3559359/local-image-workbench-releases/files?revision=master&path=v0.0.107)获取。\n\n### 本次更新\n\n- 仅提供黑曜验收的稳定后端。先检查工作流与模型，再隔离试生图，异常时自动恢复原引擎。\n- 支持多层 LoRA 独立强度、三位小数、重置与保存预设。设为 0 可暂时停用该层。\n- 工作台更新和后端升级分开进行。正常使用时可以保留现有引擎。\n\n完整安装包 SHA-256 `3e3d5e350ae220ce148292e8fe2b1aea950968f3b6d86b70a26b7a078dffb98d`\n\n程序更新包 SHA-256 `6819acb5a77f412f07f16d1480983d967d3c4cd18b47cfc74e54288c578046cb`\n\n下载器 SHA-256 `0cc03128f87e239bda2841ba4322961eab50193a53cf4d7fca9a2f134cbf2a65`\n"
+}
