@@ -1,0 +1,122 @@
+name: Incremental Windows release
+on:
+  push:
+    branches: [workbench-incremental]
+    paths: ['publish/v*.json']
+concurrency:
+  group: desktop-incremental
+  cancel-in-progress: false
+permissions:
+  contents: write
+jobs:
+  publish:
+    if: github.repository == 'lx3559359/local-image-workbench-releases'
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Verify the authenticated request and three small assets
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import os, json, hashlib, base64, re, subprocess, pathlib
+          from pathlib import Path
+          repo=os.environ['GITHUB_REPOSITORY']
+          sha=os.environ['GITHUB_SHA']
+          def api(path):
+              return json.loads(subprocess.check_output(['gh','api','repos/'+repo+'/'+path]))
+          files=api('commits/'+sha)['files']
+          assert len(files)==1 and files[0]['status']=='added'
+          path=files[0]['filename']
+          assert re.fullmatch(r'publish/v0\.0\.[1-9][0-9]{2,6}\.json',path)
+          request=json.loads(base64.b64decode(api('contents/'+path+'?ref='+sha)['content']))
+          v=request['version']
+          tag='v'+v
+          assert path=='publish/'+tag+'.json' and int(v.split('.')[-1])>112
+          last=api('releases/latest')['tag_name']
+          version=lambda t:tuple(map(int,t.removeprefix('v').split('.')))
+          assert version(last)<version(tag)
+          assert api('releases/tags/v0.0.112')['draft'] is False
+          patch=f'LocalImageWorkbench-{v}-Update.zip'
+          helper=f'Heiyao-{v}-GetSetup.exe'
+          assert set(request['files'])=={patch,helper,'release.json'}
+          base=f'https://modelscope.cn/datasets/{repo}/resolve/master/{tag}/'
+          folder=Path('assets')
+          folder.mkdir()
+          for name,expected in request['files'].items():
+              src='github-release.json' if name=='release.json' else name
+              dest=folder/name
+              subprocess.run(['curl','--proto','=https','--proto-redir','=https','-fsSL','--connect-timeout','15','--max-time','100','--max-filesize','33554432','--retry','3','--retry-all-errors','-o',str(dest),base+src],check=True)
+              assert hashlib.sha256(dest.read_bytes()).hexdigest()==expected
+              print('Verified',name,dest.stat().st_size)
+          doc=json.loads((folder/'release.json').read_bytes())
+          offline=doc['offline']
+          assert doc['format']=='workbench-zip' and doc['version']==v and len(doc['signature'])==512
+          assert doc['sha256']==request['files'][patch] and doc['size']==(folder/patch).stat().st_size
+          gh=f'https://github.com/{repo}/releases/download/{tag}/'
+          assert doc['url']==gh+patch and doc['mirrors']==[base+patch]
+          assert offline['base']=='0.0.112' and offline['base_sha256']=='99e96c3f958428a3708827518c70c1dcc8a9ccdd06c71bf646bd4714eb4ff1de'
+          assert offline['helper']==helper and offline['helper_sha256']==request['files'][helper]
+          assert offline['sha256']==request['setup']
+          notes=f"""### 新用户
+          下载 [Windows x64 安装包获取工具]({gh}{helper})，在空文件夹中点击「获取完整安装包」，再运行合成的 Setup.exe。首次获取约 4.27 GB，建议预留 18 GB。离线安装完成后首次登录需要联网。
+
+          已有原版 [v0.0.112](https://github.com/{repo}/releases/tag/v0.0.112) 完整安装包或分卷时，放在工具旁即可复用，原包会保留。无需逐版升级。
+
+          ### 已安装的用户
+          {doc['notes']}
+
+          [魔搭备用获取工具]({base}{helper})
+
+          完整离线 EXE SHA-256 `{request['setup']}`
+
+          获取工具 SHA-256 `{request['files'][helper]}`
+
+          程序小包 SHA-256 `{doc['sha256']}`"""
+          Path('request.json').write_text(json.dumps(dict(tag=tag,last=last,files=request['files'],notes='\n'.join(s.strip() for s in notes.splitlines()))))
+          PY
+      - name: Upload missing assets to draft and promote after checking all digests
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json,os,subprocess,time
+          from pathlib import Path
+          cfg=json.loads(Path('request.json').read_bytes())
+          tag=cfg['tag']
+          sha=os.environ['GITHUB_SHA']
+          title='黑曜生图工作台 '+tag
+          repo='repos/'+os.environ['GITHUB_REPOSITORY']+'/releases'
+          def api(path,body=None,method='POST'):
+              cmd=['gh','api',repo+path]
+              if body is not None:cmd.extend(['-X',method,'--input','-'])
+              return json.loads(subprocess.check_output(cmd,input=json.dumps(body).encode() if body else None))
+          def check_latest():
+              assert api('/latest')['tag_name']==cfg['last']
+          check_latest()
+          records=[r for r in api('?per_page=100') if r['name']==title or r['tag_name']==tag]
+          if not records:
+              records.append(api('',dict(tag_name=tag,target_commitish=sha,name=title,body=cfg['notes'],draft=True,prerelease=False)))
+          assert len(records)==1
+          release='/'+str(records[0]['id'])
+          def verify():
+              r=api(release)
+              assert r['name']==title and r['draft'] and not r['prerelease'] and r['target_commitish']==sha
+              assert r['body'].replace('\r\n','\n').strip()==cfg['notes'].strip()
+              done={x['name']:x.get('digest') for x in r['assets']}
+              assert all(x['state']=='uploaded' for x in r['assets'])
+              assert all(h=='sha256:'+cfg['files'][n] for n,h in done.items())
+              return set(done)
+          for name in cfg['files']:
+              for attempt in range(4):
+                  if name in verify():break
+                  url='https://uploads.github.com/'+repo+release+'/assets?name='+name
+                  result=subprocess.run(['gh','api','--method','POST',url,'-H','Content-Type: application/octet-stream','--input','assets/'+name,'--silent'])
+                  if result.returncode==0:break
+                  time.sleep(5)
+          assert verify()==set(cfg['files'])
+          check_latest()
+          public=api(release,dict(draft=False,prerelease=False,make_latest='true',tag_name=tag),'PATCH')
+          assert public['tag_name']==tag and not public['draft']
+          print(public['html_url'])
+          PY
