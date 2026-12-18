@@ -2,7 +2,7 @@ name: Publish verified Windows workbench v0.0.107
 on:
   push:
     branches: [release-v107-installer]
-    paths: [installer-v107/publish.json]
+    paths: [.github/workflows/installer-v107.yml]
 permissions:
   contents: write
 concurrency:
@@ -27,6 +27,22 @@ jobs:
           mkdir assets pieces
           jq -er '.notes' publish.json > notes.md
           jq -er '.sha256 | to_entries[] | .value+"  "+.key' publish.json > check.txt
+          gh api "repos/$GITHUB_REPOSITORY/contents/installer-v107/verified.txt?ref=$GITHUB_SHA" --jq .content | base64 -d > verified.txt
+          test "$(cat verified.txt)" = "$(jq -r .installer publish.json)"
+          gh api "repos/$GITHUB_REPOSITORY/releases?per_page=95" > candidates.json
+          python3 - <<'PY'
+          import json, pathlib
+          releases=json.load(open('candidates.json'))
+          title="黑曜生图工作台 v0.0.107 · 稳定后端与多 LoRA 强度"
+          drafts=[x for x in releases if x['draft'] and x['name']==title]
+          print('Matching drafts', [(r['id'],r['tag_name'],r['target_commitish'],len(r['assets'])) for r in drafts],flush=True)
+          assert len(drafts)==1
+          r=drafts[0]
+          assert r['tag_name'] in ('v0.0.107','untagged-544addd4bd6327d3dd34','',None)
+          assert r['body'].replace('\r\n','\n').strip()==open('notes.md').read().strip()
+          assert r['target_commitish']=='e651005191f08f60a7337e9b0ede954ae85c78fa'
+          pathlib.Path('draft.id').write_text(str(r['id']))
+          PY
       - name: Verify both application and full installer
         run: |
           set -euo pipefail
@@ -43,46 +59,34 @@ jobs:
           (cd assets && sha256sum -c ../check.txt)
           test "$(jq -r .version assets/release.json)" = "0.0.107"
           test "$(jq -r .sha256 assets/release.json)" = "6819acb5a77f412f07f16d1480983d967d3c4cd18b47cfc74e54288c578046cb"
-      - name: Stage assets on a draft and publish only after remote verification
+      - name: Upload only missing files to the validated draft and publish after readback
         env:
           GH_TOKEN: ${{ github.token }}
-          GH_REPO: lx3559359/local-image-workbench-releases
         run: |
           set -euo pipefail
-          test "$(gh api "repos/$GH_REPO/releases/latest" --jq .tag_name)" = v0.0.50
-          if ! gh release view "$TAG" --json isDraft > current.json 2>/dev/null; then
-            gh release create "$TAG" --draft --target "$GITHUB_SHA" --title "黑曜生图工作台 v0.0.107 · 稳定后端与多 LoRA 强度" --notes-file notes.md
-          else
-            test "$(jq -r .isDraft current.json)" = true
-          fi
-          rid="$(gh api "repos/$GH_REPO/releases" --jq '.[]|select(.tag_name=="v0.0.107" and .draft)|.id')"
-          test -n "$rid"
+          api="repos/$GITHUB_REPOSITORY/releases/$(cat draft.id)"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)" = v0.0.50
+          gh api "$api" | jq -e '.draft == true'
           for file in assets/*; do
             name="$(basename "$file")"
             for attempt in 1 2 3; do
-              existing="$(gh api "repos/$GH_REPO/releases/$rid" --jq ".assets[] | select(.name==\"$name\") | .digest")"
+              existing="$(gh api "$api/assets" | jq -r --arg n "$name" '.[]|select(.name==$n)|.digest')"
               if test -n "$existing"; then
                 test "$existing" = "sha256:$(jq -r --arg n "$name" '.sha256[$n]' publish.json)"
                 break
               fi
-              gh release upload "$TAG" "$file" && break
+              echo "Uploading $name"
+              gh api --method POST "https://uploads.github.com/$api/assets?name=$name" -H 'Content-Type: application/octet-stream' --input "$file" --jq '[.name,.size,.digest]' && break
               sleep 8
             done
           done
-          gh api "repos/$GH_REPO/releases/$rid" > draft.json
+          gh api "$api" > draft.json
           python3 - <<'PY'
           import json
           r=json.load(open('draft.json'))
-          assert r['draft'] and r['tag_name']=='v0.0.107'
+          assert r['draft'] and not r['prerelease'] and str(r['id'])==open('draft.id').read()
+          assert len(r['assets'])==8
           assert {a['name']:a['digest'] for a in r['assets'] if a['state']=='uploaded'}=={n:'sha256:'+h for n,h in json.load(open('publish.json'))['sha256'].items()}
           PY
-          test "$(gh api "repos/$GH_REPO/releases/latest" --jq .tag_name)" = v0.0.50
-          # Wait for the clean Windows install and startup check.
-          for attempt in {1..80}; do
-            ready="$(gh api "repos/$GH_REPO/contents/installer-v107/verified.txt?ref=release-v107-installer" --jq .content 2>/dev/null | base64 -d || true)"
-            if test "$ready" = "$(jq -r .installer publish.json)"; then break; fi
-            sleep 20
-          done
-          test "$ready" = "$(jq -r .installer publish.json)"
-          test "$(gh api "repos/$GH_REPO/releases/latest" --jq .tag_name)" = v0.0.50
-          gh release edit "$TAG" --draft=false --latest
+          test "$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)" = v0.0.50
+          gh api "$api" --method PATCH -f tag_name="$TAG" -F draft=false -F prerelease=false -f make_latest=true --jq '[.html_url,.tag_name,.draft]'
