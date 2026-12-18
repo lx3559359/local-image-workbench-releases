@@ -1,0 +1,14 @@
+{
+  "sha256": {
+    "Heiyao-0.0.112-GetSetup.exe": "d154b6b30567b51838e19ae79b9c9eb1d24bc3511bdcfbdc37596dbcdf417dd3",
+    "SHA256SUMS.txt": "0d600cbaf622421fa836b6e4dfca8fcb2673a400f08f9807efb963681f703acc",
+    "Windows-Setup.txt": "1401ca0da0f40addb3882993e559d1d2b6d952b82ffd60e88e306cc222c8e056",
+    "Join-Installer.cmd": "63f9ba47d5806e7ea9ad6161fc84d1aa9c663cf914fb1c1ee32074da70e4ff5e",
+    "LocalImageWorkbench-0.0.112-Update.zip": "e5a178173960e0e0a7cbfb139f78290a043a4122c017ab6a913d9c6c6ee32766",
+    "release.json": "a9f2cb723f78e366e83178a55eebd322e977acd3313d1577dae3f547fcb5a624",
+    "LocalImageWorkbench-Desktop-x64-Setup.exe.part01": "96ba47b511b9308c2c05f7b5a5f53107c5ae1d964c3bed073560764509b15bbc",
+    "LocalImageWorkbench-Desktop-x64-Setup.exe.part02": "c48d13a42a36dde7d98e0d65f55137f7b5758bd983aa1cf7cef86e292758df8b"
+  },
+  "installer": "99e96c3f958428a3708827518c70c1dcc8a9ccdd06c71bf646bd4714eb4ff1de",
+  "notes": "### 已有工作台\n\nv0.0.108 起默认自动更新。打开工作台并保持联网，后台下载并校验约 1.25 MB 的程序小包。正常退出后，下次打开即为新版。下载尚未完成时可以直接关闭，下次打开继续。\n\nv0.0.107 及更早版本，或已关闭自动更新的用户，可以打开「下载与更新 → 工作台更新」，选择「检查更新 → 下载更新 → 启用已下载更新」。关闭后重新打开即可。\n\n### 首次安装 Windows 10 / 11 x64\n\n1. 下载 [Heiyao-0.0.112-GetSetup.exe](https://github.com/lx3559359/local-image-workbench-releases/releases/download/v0.0.112/Heiyao-0.0.112-GetSetup.exe)，选一个空文件夹并点击「获取完整安装包」。可暂停和继续，下载器会自动核对分卷和完整文件。\n2. 打开生成的 LocalImageWorkbench-Desktop-x64-Setup.exe 进行安装。安装包约 4.27 GB，含内置引擎和 SD 1.5，同一磁盘建议预留 18 GB。首次使用需联网登录黑曜账号。\n3. 手动下载时，请把本页的 .part01、.part02 和 Join-Installer.cmd 放在同一文件夹，双击合并脚本。也可通过[魔搭](https://modelscope.cn/datasets/lx3559359/local-image-workbench-releases/files?revision=master&path=v0.0.112)获取。\n\n### 本次更新\n\n- 安装结束时若 Windows 暂时占用新文件，安装器会等候并重试，已有目录不会被覆盖。\n- 黑曜官网 LoRA 优先走魔搭 CDN，加速线路不可用时自动切回官网。有效授权加密保存在本机，分片和断线重连共用同一张票据。限次账号的原授权失效或无法核实时会暂停，避免重复扣次。\n- 已知大小和校验值的模型支持最多四路分片、低速自动重连和断点续传。下载任务显示当前来源、速度、预计剩余时间和换源提示。\n- 兼容的后端支持增量升级，保留兼容性检测、试生图和失败回退。原模型、LoRA、预设、出图路径和下载进度继续沿用。\n- 下载中断后，下次打开可继续。签名、文件校验或启动检查未通过时，继续使用当前版本。\n- 自动更新只涉及工作台程序。后端、模型和 LoRA 由你决定是否更新。可在「下载与更新 → 工作台更新」中关闭自动更新。\n\n完整安装包 SHA-256 `99e96c3f958428a3708827518c70c1dcc8a9ccdd06c71bf646bd4714eb4ff1de`\n\n程序更新包 SHA-256 `e5a178173960e0e0a7cbfb139f78290a043a4122c017ab6a913d9c6c6ee32766`\n\n下载器 SHA-256 `d154b6b30567b51838e19ae79b9c9eb1d24bc3511bdcfbdc37596dbcdf417dd3`\n"
+}
