@@ -77,4 +77,12 @@ jobs:
           assert {a['name']:a['digest'] for a in r['assets'] if a['state']=='uploaded'}=={n:'sha256:'+h for n,h in json.load(open('publish.json'))['sha256'].items()}
           PY
           test "$(gh api "repos/$GH_REPO/releases/latest" --jq .tag_name)" = v0.0.50
+          # Wait for the clean Windows install and startup check.
+          for attempt in {1..80}; do
+            ready="$(gh api "repos/$GH_REPO/contents/installer-v107/verified.txt?ref=release-v107-installer" --jq .content 2>/dev/null | base64 -d || true)"
+            if test "$ready" = "$(jq -r .installer publish.json)"; then break; fi
+            sleep 20
+          done
+          test "$ready" = "$(jq -r .installer publish.json)"
+          test "$(gh api "repos/$GH_REPO/releases/latest" --jq .tag_name)" = v0.0.50
           gh release edit "$TAG" --draft=false --latest
