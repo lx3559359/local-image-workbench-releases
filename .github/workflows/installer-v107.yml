@@ -1,0 +1,78 @@
+name: Publish verified Windows workbench v0.0.107
+on:
+  push:
+    branches: [release-v107-installer]
+    paths: [installer-v107/publish.json]
+permissions:
+  contents: write
+concurrency:
+  group: windows-workbench-v107
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.repository == 'lx3559359/local-image-workbench-releases'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      TAG: v0.0.107
+      SETUP: LocalImageWorkbench-Desktop-x64-Setup.exe
+      BASE: https://modelscope.cn/datasets/lx3559359/local-image-workbench-releases/resolve/master/v0.0.107
+    steps:
+      - name: Read release digests at this commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/contents/installer-v107/publish.json?ref=$GITHUB_SHA" --jq .content | base64 -d > publish.json
+          mkdir assets pieces
+          jq -er '.notes' publish.json > notes.md
+          jq -er '.sha256 | to_entries[] | .value+"  "+.key' publish.json > check.txt
+      - name: Verify both application and full installer
+        run: |
+          set -euo pipefail
+          for name in LocalImageWorkbench-0.0.107-Update.zip Heiyao-0.0.107-GetSetup.exe SHA256SUMS.txt Join-Installer.cmd Windows-Setup.txt; do
+            curl --fail --silent --show-error -L --retry 4 --max-time 150 -o "assets/$name" "$BASE/$name"
+          done
+          curl -fsSL --retry 4 --max-time 90 -o assets/release.json "$BASE/github-release.json"
+          seq -f '%03g' 1 16 | xargs -P 4 -n 1 bash -euc 'curl -fsSL --retry 5 --retry-all-errors --connect-timeout 30 --max-time 600 -C - -o "pieces/$1" "$BASE/offline/$SETUP.$1"' _
+          cat pieces/0?? > "$SETUP"
+          test "$(sha256sum "$SETUP" | cut -d' ' -f1)" = "$(jq -r .installer publish.json)"
+          split -b 2140000000 --numeric-suffixes=1 --suffix-length=2 "$SETUP" "assets/$SETUP.part"
+          (cd assets && sha256sum -c ../check.txt)
+          test "$(jq -r .version assets/release.json)" = "0.0.107"
+          test "$(jq -r .sha256 assets/release.json)" = "6819acb5a77f412f07f16d1480983d967d3c4cd18b47cfc74e54288c578046cb"
+      - name: Stage assets on a draft and publish only after remote verification
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: lx3559359/local-image-workbench-releases
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GH_REPO/releases/latest" --jq .tag_name)" = v0.0.50
+          if ! gh release view "$TAG" --json isDraft > current.json 2>/dev/null; then
+            gh release create "$TAG" --draft --target "$GITHUB_SHA" --title "黑曜生图工作台 v0.0.107 · 稳定后端与多 LoRA 强度" --notes-file notes.md
+          else
+            test "$(jq -r .isDraft current.json)" = true
+          fi
+          rid="$(gh api "repos/$GH_REPO/releases" --jq '.[]|select(.tag_name=="v0.0.107" and .draft)|.id')"
+          test -n "$rid"
+          for file in assets/*; do
+            name="$(basename "$file")"
+            for attempt in 1 2 3; do
+              existing="$(gh api "repos/$GH_REPO/releases/$rid" --jq ".assets[] | select(.name==\"$name\") | .digest")"
+              if test -n "$existing"; then
+                test "$existing" = "sha256:$(jq -r --arg n "$name" '.sha256[$n]' publish.json)"
+                break
+              fi
+              gh release upload "$TAG" "$file" && break
+              sleep 8
+            done
+          done
+          gh api "repos/$GH_REPO/releases/$rid" > draft.json
+          python3 - <<'PY'
+          import json
+          r=json.load(open('draft.json'))
+          assert r['draft'] and r['tag_name']=='v0.0.107'
+          assert {a['name']:a['digest'] for a in r['assets'] if a['state']=='uploaded'}=={n:'sha256:'+h for n,h in json.load(open('publish.json'))['sha256'].items()}
+          PY
+          test "$(gh api "repos/$GH_REPO/releases/latest" --jq .tag_name)" = v0.0.50
+          gh release edit "$TAG" --draft=false --latest
