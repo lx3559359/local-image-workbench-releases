@@ -1,0 +1,14 @@
+{
+  "sha256": {
+    "Heiyao-0.0.108-GetSetup.exe": "e2dd34a4202cfb3b04ce13a5442580dbb1c7074805886358a5dc3469f01675fe",
+    "SHA256SUMS.txt": "098661051dd1541c06b133b53293bcdb7cc212b2fd32370d58236a8da1901f81",
+    "Windows-Setup.txt": "447f0d93e5a538479e42caea0519cec505f1aef8d54d3d70b156a207025670e9",
+    "Join-Installer.cmd": "610dbe65202770f05c6864ed1c86476b03939798e988719dae67ad9cedd774d4",
+    "LocalImageWorkbench-0.0.108-Update.zip": "2cc70b6fdd75d55201a1703feb2dc1f65a81744ca19a56a31fc310e448d91b98",
+    "release.json": "8cd3e98711bedc2708fc55caffd3a952e68d7f20499fa4eec33067ec79211a7d",
+    "LocalImageWorkbench-Desktop-x64-Setup.exe.part01": "7ac6361b7bcf9451421c59fba42f0fceb0c6b7bb89e65ee1f59c06e871e53e6e",
+    "LocalImageWorkbench-Desktop-x64-Setup.exe.part02": "9032cf951875a31e3756a63b784005184c76b45937ac66536cd83fc8f0b4f31a"
+  },
+  "installer": "4cfc0321e73f0a2d490b632668f6723dcad7c2e1eac6313a90fd95064bb7f2a2",
+  "notes": "### 已有工作台\n\nv0.0.107 和更早版本需要手动升级这一次。打开「下载与更新 → 工作台更新」，选择「检查更新 → 下载更新 → 启用已下载更新」。关闭后重新打开即可。程序更新包约 1.19 MB，原有模型、LoRA、预设和出图位置沿用。\n\n### 首次安装 Windows 10 / 11 x64\n\n1. 下载 [Heiyao-0.0.108-GetSetup.exe](https://github.com/lx3559359/local-image-workbench-releases/releases/download/v0.0.108/Heiyao-0.0.108-GetSetup.exe)，选一个空文件夹并点击「获取完整安装包」。可暂停和继续，下载器会自动核对分卷和完整文件。\n2. 打开生成的 LocalImageWorkbench-Desktop-x64-Setup.exe 进行安装。安装包约 4.27 GB，含内置引擎和 SD 1.5，同一磁盘建议预留 18 GB。首次使用需联网登录黑曜账号。\n3. 手动下载时，请把本页的 .part01、.part02 和 Join-Installer.cmd 放在同一文件夹，双击合并脚本。也可通过[魔搭](https://modelscope.cn/datasets/lx3559359/local-image-workbench-releases/files?revision=master&path=v0.0.108)获取。\n\n### 本次更新\n\n- 工作台默认自动更新。每次打开时检查新版，后台下载程序小包。正常退出时启用，下次打开生效。\n- 下载中断后，下次打开可继续。签名、文件校验或启动检查未通过时，继续使用当前版本。\n- 自动更新只涉及工作台程序。后端、模型和 LoRA 由你决定是否更新。可在「下载与更新 → 工作台更新」中关闭自动更新。\n\n完整安装包 SHA-256 `4cfc0321e73f0a2d490b632668f6723dcad7c2e1eac6313a90fd95064bb7f2a2`\n\n程序更新包 SHA-256 `2cc70b6fdd75d55201a1703feb2dc1f65a81744ca19a56a31fc310e448d91b98`\n\n下载器 SHA-256 `e2dd34a4202cfb3b04ce13a5442580dbb1c7074805886358a5dc3469f01675fe`\n"
+}
