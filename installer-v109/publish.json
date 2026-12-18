@@ -1,0 +1,14 @@
+{
+  "sha256": {
+    "Heiyao-0.0.109-GetSetup.exe": "2596957f2314ba140262820d9ff7c6e664a2cff68d682002615c734162e2ee26",
+    "SHA256SUMS.txt": "edf69912f7d262b95e553ad79f689ae4a43471e855ae66bb21298ad531159a74",
+    "Windows-Setup.txt": "44e74de3d702b2a12dd732cf2273cbb916d5e3111743a2a3db9bf7100069c702",
+    "Join-Installer.cmd": "08cd1de0208cf5e013def2ebbb1945373561972299077c21d1ca4b8f1524e1ae",
+    "LocalImageWorkbench-0.0.109-Update.zip": "e60aeabf3ce489731b01cfc049b89e5dc08d992bae543be92d0402d2dce3e3ed",
+    "release.json": "3f6221d6a5d893f1d3af9df7b054e8e82afa701918178af0e0e17b7de92fa7a7",
+    "LocalImageWorkbench-Desktop-x64-Setup.exe.part01": "0db4b176d687045667dc5494a4bf08eb05f93be6b2e25939f73101ff9b41b4e2",
+    "LocalImageWorkbench-Desktop-x64-Setup.exe.part02": "f664c5d9d91ed18db5f59613ed88247f078f2767c68efd56439e4db97d65b79a"
+  },
+  "installer": "57843ceeb5e4a59de1d7a30d8c4a34c51562b21bf9b0ce918149e96ff6e5a1d7",
+  "notes": "### 已有工作台\n\nv0.0.108 默认自动更新。打开工作台并保持联网，后台下载并校验约 1.19 MB 的程序小包。正常退出后，下次打开即为新版。下载尚未完成时可以直接关闭，下次打开继续。\n\nv0.0.107 及更早版本，或已关闭自动更新的用户，可以打开「下载与更新 → 工作台更新」，选择「检查更新 → 下载更新 → 启用已下载更新」。关闭后重新打开即可。\n\n### 首次安装 Windows 10 / 11 x64\n\n1. 下载 [Heiyao-0.0.109-GetSetup.exe](https://github.com/lx3559359/local-image-workbench-releases/releases/download/v0.0.109/Heiyao-0.0.109-GetSetup.exe)，选一个空文件夹并点击「获取完整安装包」。可暂停和继续，下载器会自动核对分卷和完整文件。\n2. 打开生成的 LocalImageWorkbench-Desktop-x64-Setup.exe 进行安装。安装包约 4.27 GB，含内置引擎和 SD 1.5，同一磁盘建议预留 18 GB。首次使用需联网登录黑曜账号。\n3. 手动下载时，请把本页的 .part01、.part02 和 Join-Installer.cmd 放在同一文件夹，双击合并脚本。也可通过[魔搭](https://modelscope.cn/datasets/lx3559359/local-image-workbench-releases/files?revision=master&path=v0.0.109)获取。\n\n### 自动更新说明\n\n- 本次发布用于验证从 v0.0.108 自动升级的完整流程，生图功能保持不变。已有模型、LoRA、预设和出图路径继续沿用。\n- 下载中断后，下次打开可继续。签名、文件校验或启动检查未通过时，继续使用当前版本。\n- 自动更新只涉及工作台程序。后端、模型和 LoRA 由你决定是否更新。可在「下载与更新 → 工作台更新」中关闭自动更新。\n\n完整安装包 SHA-256 `57843ceeb5e4a59de1d7a30d8c4a34c51562b21bf9b0ce918149e96ff6e5a1d7`\n\n程序更新包 SHA-256 `e60aeabf3ce489731b01cfc049b89e5dc08d992bae543be92d0402d2dce3e3ed`\n\n下载器 SHA-256 `2596957f2314ba140262820d9ff7c6e664a2cff68d682002615c734162e2ee26`\n"
+}
