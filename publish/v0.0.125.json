@@ -1,0 +1,9 @@
+{
+  "version": "0.0.125",
+  "files": {
+    "LocalImageWorkbench-0.0.125-Update.zip": "c2c8eae48b0f02be723212c11d96b2ff48b8a2b09a612d8cf188ff01d9938cf8",
+    "Heiyao-0.0.125-GetSetup.exe": "38e563fbda92bc50980a1d3584fe82ea1ad76b3caa52f632719dc8a4198223d8",
+    "release.json": "8f34a289eb1595f768f31df5ad6c24c6b3f21a9b93061e330a087a06e4104d8f"
+  },
+  "setup": "fd1c82f6a6efdbac31bd6619ea0924604099bdb62743f17ab30fcf9ca0254571"
+}
